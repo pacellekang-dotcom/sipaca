@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SIPACA v11.0 - Sistem Informasi Puskesmas Pacellekang</title>
+<style>
+:root {
+--primary: #0d9488; --primary-light: #ccfbf1; --primary-dark: #0f766e;
+--danger: #dc2626; --danger-light: #fee2e2; --danger-border: #fecaca;
+--warning: #f59e0b; --warning-light: #fef3c7; --warning-border: #fde68a;
+--success: #10b981; --success-light: #d1fae5; --success-border: #bbf7d0;
+--expired: #000000; --expired-light: #e5e7eb;
+--bg: #f8fafc; --card: #ffffff; --text: #1e293b; --text-muted: #64748b; --border: #e2e8f0;
+--shadow: 0 2px 8px rgba(0,0,0,0.08); --radius: 12px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { background: var(--bg); color: var(--text); min-height: 100vh; touch-action: manipulation; }
+#loginScreen { display: flex; justify-content: center; align-items: center; min-height: 100vh; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); padding: 20px; }
+.login-box { background: var(--card); padding: 32px; border-radius: 16px; width: 100%; max-width: 420px; box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
+.login-header { text-align: center; margin-bottom: 24px; }
+.login-header h1 { color: var(--primary); font-size: 1.5rem; }
+.login-header p { color: var(--text-muted); font-size: 0.9rem; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 10px; font-size: 1rem; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--primary); }
+.btn { width: 100%; padding: 14px; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 1rem; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-success { background: var(--success); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-warning { background: var(--warning); color: white; }
+.btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
+.btn:hover { opacity: 0.95; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.login-error { color: var(--danger); text-align: center; margin-top: 12px; font-size: 0.9rem; display: none; }
+.forgot-password { text-align: center; margin-top: 12px; }
+.forgot-password a { color: var(--primary); text-decoration: none; font-size: 0.9rem; }
+.forgot-password a:hover { text-decoration: underline; }
+#appContainer { display: none; }
+.app-header { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow); }
+.app-title { display: flex; align-items: center; gap: 10px; }
+.app-title h1 { font-size: 1.2rem; color: var(--primary); }
+.user-info { display: flex; align-items: center; gap: 16px; }
+.user-badge { padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; background: var(--primary-light); color: var(--primary-dark); }
+.user-badge.admin { background: #dbeafe; color: #1e40af; }
+.logout-btn { background: var(--danger); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+.app-layout { display: flex; min-height: calc(100vh - 72px); }
+.sidebar { width: 260px; background: var(--card); border-right: 1px solid var(--border); padding: 20px 0; position: fixed; height: calc(100vh - 72px); overflow-y: auto; }
+.menu { list-style: none; }
+.menu-item { padding: 12px 24px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.3s; color: var(--text); border-left: 3px solid transparent; }
+.menu-item:hover, .menu-item.active { background: var(--primary-light); color: var(--primary); border-left-color: var(--primary); }
+.menu-item.danger:hover { background: var(--danger-light); color: var(--danger); border-left-color: var(--danger); }
+.menu-item.hidden { display: none; }
+.main-content { flex: 1; margin-left: 260px; padding: 24px; }
+.page-title { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px; }
+.monitor-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+.monitor-header h1 { font-size: 1.4rem; color: var(--expired); display: flex; align-items: center; gap: 10px; }
+.monitor-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.monitor-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: var(--card); padding: 20px; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); text-align: center; }
+.stat-card h3 { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-card .value { font-size: 2rem; font-weight: 700; }
+.stat-card.expired .value { color: var(--expired); }
+.stat-card.critical .value { color: var(--danger); }
+.stat-card.warning .value { color: var(--warning); }
+.stat-card.safe .value { color: var(--success); }
+.alert-banner { background: var(--danger-light); border: 2px solid var(--danger-border); border-radius: var(--radius); padding: 16px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; animation: pulse 2s infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); } 50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); } }
+.alert-banner.show { display: flex; }
+.alert-icon { font-size: 1.5rem; }
+.alert-text { flex: 1; }
+.alert-text strong { display: block; font-size: 1.1rem; margin-bottom: 4px; }
+.alert-text small { color: var(--text-muted); }
+.tabs { display: flex; gap: 4px; background: var(--card); padding: 4px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; }
+.tab { padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; white-space: nowrap; transition: all 0.2s; min-height: 44px; display: flex; align-items: center; }
+.tab.active { background: var(--primary); color: white; }
+.tab.expired { color: var(--expired); border: 2px solid var(--expired-border); }
+.tab.critical { color: var(--danger); border: 2px solid var(--danger-border); }
+.tab.warning { color: var(--warning); border: 2px solid var(--warning-border); }
+.tab.safe { color: var(--success); border: 2px solid var(--success-border); }
+.tab.active.expired { background: var(--expired); color: white; border-color: var(--expired); }
+.tab.active.critical { background: var(--danger); color: white; border-color: var(--danger); }
+.tab.active.warning { background: var(--warning); color: white; border-color: var(--warning); }
+.tab.active.safe { background: var(--success); color: white; border-color: var(--success); }
+.table-wrap { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow); overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 900px; }
+thead { background: var(--primary-light); }
+th { padding: 14px 12px; text-align: left; font-weight: 600; color: var(--primary); font-size: 0.8rem; text-transform: uppercase; }
+td { padding: 14px 12px; border-bottom: 1px solid var(--border); }
+tbody tr { transition: background 0.2s; }
+tbody tr:hover { background: #f8fafc; }
+tbody tr.expired-row { background: var(--expired-light); border-left: 4px solid var(--expired); }
+tbody tr.critical-row { background: var(--danger-light); border-left: 4px solid var(--danger); }
+tbody tr.warning-row { background: var(--warning-light); border-left: 4px solid var(--warning); }
+tbody tr.safe-row { background: var(--success-light); border-left: 4px solid var(--success); }
+.badge { padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.badge.expired { background: var(--expired); color: white; }
+.badge.critical { background: var(--danger); color: white; }
+.badge.warning { background: var(--warning); color: white; }
+.badge.safe { background: var(--success); color: white; }
+.unit-badge { display: inline-block; padding: 4px 12px; background: #e0f2fe; color: #0369a1; border-radius: 20px; font-size: 0.8rem; font-weight: 500; }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+.empty-state svg { width: 80px; height: 80px; margin-bottom: 16px; opacity: 0.5; }
+footer { text-align: center; padding: 24px; color: var(--text-muted); font-size: 0.8rem; margin-top: 20px; border-top: 1px solid var(--border); }
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: flex-start; padding: 20px; overflow-y: auto; }
+.modal.active { display: flex; }
+.modal-content { background: var(--card); padding: 0; border-radius: 16px; width: 100%; max-width: 600px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-height: 90vh; overflow-y: auto; margin: 20px 0; }
+.bap-modal-header { background: var(--danger); color: white; padding: 16px 20px; border-radius: 16px 16px 0 0; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 1; }
+.bap-modal-header .icon { font-size: 1.3rem; }
+.bap-modal-header h3 { font-size: 1.1rem; font-weight: 700; }
+.bap-modal-body { padding: 20px; }
+.bap-drug-info { background: #fef2f2; border-left: 4px solid var(--danger); border-radius: 8px; padding: 14px; margin-bottom: 20px; }
+.bap-drug-info p { margin: 4px 0; font-size: 0.9rem; line-height: 1.6; }
+.bap-drug-info strong { color: var(--danger); }
+.bap-drug-info .note { font-size: 0.8rem; color: var(--text-muted); font-style: italic; margin-top: 6px; }
+.bap-modal-body .form-group { margin-bottom: 16px; }
+.bap-modal-body .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.85rem; color: var(--text); }
+.bap-modal-body .form-group input, .bap-modal-body .form-group select, .bap-modal-body .form-group textarea { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 10px; font-size: 0.95rem; transition: border-color 0.3s; }
+.bap-modal-body .form-group input:focus, .bap-modal-body .form-group select:focus, .bap-modal-body .form-group textarea:focus { outline: none; border-color: var(--danger); }
+.file-upload { border: 2px dashed var(--border); border-radius: 10px; padding: 20px; text-align: center; cursor: pointer; transition: 0.3s; background: #fafafa; min-height: 60px; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; color: var(--text-muted); }
+.file-upload:hover { border-color: var(--danger); background: var(--danger-light); }
+.file-upload input { display: none; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; margin-top: 10px; }
+.photo-thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; }
+.bap-modal-actions { display: flex; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--border); background: #fafafa; border-radius: 0 0 16px 16px; }
+.bap-modal-actions .btn { flex: 1; min-height: 52px; font-size: 1rem; border-radius: 10px; }
+.btn-confirm { background: var(--danger); color: white; }
+.btn-confirm:hover { background: #b91c1c; }
+.btn-cancel { background: #e5e7eb; color: var(--text); }
+.btn-cancel:hover { background: #d1d5db; }
+.reset-section { background: var(--danger-light); border: 2px solid var(--danger-border); border-radius: var(--radius); padding: 20px; margin: 20px 0; }
+.reset-section h3 { color: var(--danger); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.reset-section p { color: var(--text-muted); margin-bottom: 16px; font-size: 0.9rem; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.section { background: var(--card); border-radius: 12px; padding: 24px; border: 1px solid var(--border); margin-bottom: 20px; box-shadow: var(--shadow); }
+.section-header { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.section-title { font-size: 1.1rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+.btn-action { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.8rem; transition: all 0.2s; margin: 0 2px; min-height: 36px; }
+.btn-add { background: var(--success); color: white; }
+.btn-sub { background: var(--warning); color: white; }
+.btn-edit { background: #8b5cf6; color: white; }
+.btn-gudang { background: #3b82f6; color: white; }
+.btn-bap { background: var(--danger); color: white; }
+.btn-detail { background: var(--primary); color: white; }
+.stock-control { display: flex; align-items: center; gap: 8px; }
+.stock-control button { width: 32px; height: 32px; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.stock-control .btn-add-stock { background: var(--success); color: white; }
+.stock-control .btn-add-stock:hover { background: #059669; }
+.stock-control .btn-sub-stock { background: var(--danger); color: white; }
+.stock-control .btn-sub-stock:hover { background: #b91c1c; }
+.stock-display { min-width: 50px; text-align: center; font-weight: 700; font-size: 1.1rem; }
+.history-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.85rem; }
+.history-table th, .history-table td { padding: 10px; border: 1px solid var(--border); text-align: left; }
+.history-table th { background: var(--primary-light); font-weight: 600; }
+.history-in { color: var(--success); font-weight: 600; }
+.history-out { color: var(--danger); font-weight: 600; }
+.bap-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+.bap-card .photo-grid { margin-top: 12px; }
+.bap-meta { font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; }
+.user-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+.user-table th, .user-table td { padding: 12px; border-bottom: 1px solid var(--border); text-align: left; }
+.user-table th { background: var(--primary-light); font-weight: 600; font-size: 0.85rem; }
+.user-table td { font-size: 0.9rem; }
+.pwd-mask { font-family: monospace; letter-spacing: 2px; }
+.unit-select { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 10px; margin-bottom: 16px; font-size: 0.95rem; }
+@media (max-width: 768px) {
+.sidebar { width: 100%; height: auto; position: relative; }
+.main-content { margin-left: 0; }
+.stats-grid, .monitor-stats { grid-template-columns: 1fr 1fr; }
+.monitor-header { flex-direction: column; align-items: flex-start; }
+.tabs { overflow-x: auto; padding-bottom: 4px; }
+table { font-size: 0.85rem; }
+th, td { padding: 10px 8px; }
+.btn { min-height: 52px; font-size: 1rem; }
+.modal-content { max-width: 100%; margin: 10px 0; }
+}
+@media (max-width: 480px) {
+.stats-grid, .monitor-stats { grid-template-columns: 1fr; }
+.monitor-actions { width: 100%; }
+.monitor-actions .btn { width: 100%; }
+}
+</style>
+</head>
+<body>
+<!-- LOGIN SCREEN -->
+<div id="loginScreen">
+<div class="login-box">
+<div class="login-header"><h1>🏥 SIPACA</h1><p>Sistem Informasi Puskesmas Pacellekang</p></div>
+<div class="form-group"><label>Username</label><input type="text" id="username" placeholder="Masukkan username"></div>
+<div class="form-group"><label>Password</label><input type="password" id="password" placeholder="Masukkan password"></div>
+<button class="btn btn-primary" onclick="handleLogin()">🔐 Masuk</button>
+<div class="forgot-password"><a href="#" onclick="alert('Silahkan hubungi Admin untuk reset password Anda.')">Lupa Password?</a></div>
+<div class="login-error" id="loginError">Username atau password salah!</div>
+<div class="login-hint">
+<strong>Akun Demo:</strong><br>
+🔐 Admin: <code>admin</code> / <code>sipaca2024</code><br>
+👤 Pustu: <code>panaikang</code> / <code>pustu123</code>
+</div>
+</div>
+</div>
+<!-- MAIN APP -->
+<div id="appContainer">
+<header class="app-header">
+<div class="app-title"><h1>💊 SIPACA</h1><span style="font-size:0.8rem; color:var(--text-muted);">Puskesmas Pacellekang</span></div>
+<div class="user-info">
+<span class="user-badge" id="userBadge">User</span>
+<span id="userName">Nama</span>
+<button class="logout-btn" onclick="handleLogout()">🚪 Keluar</button>
+</div>
+</header>
+<div class="app-layout">
+<aside class="sidebar">
+<ul class="menu">
+<li class="menu-item active" onclick="showPage('dashboard')">📊 Dashboard</li>
+<li class="menu-item" onclick="showPage('stock')">💊 Data Stok Obat</li>
+<li class="menu-item" onclick="showPage('monitor')">🚨 Monitor Expiry</li>
+<li class="menu-item hidden" id="menuAddStock" onclick="openAddStockModal()">➕ Tambah Stok</li>
+<li class="menu-item hidden" id="menuReportBAP" onclick="showPage('reports')">📜 Laporan & Arsip BAP</li>
+<li class="menu-item hidden" id="menuUserMgmt" onclick="showPage('user-management')">👥 Manajemen Akun</li>
+<li class="menu-item hidden" id="menuReset" onclick="showPage('reset')">🗑️ Reset Data</li>
+<li class="menu-item" id="menuProfile" onclick="showPage('profile')">🔒 Profil</li>
+<li class="menu-item danger" onclick="handleLogout()">🚪 Keluar</li>
+</ul>
+</aside>
+<main class="main-content">
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page">
+<div class="page-title">📊 Ringkasan Stok Obat</div>
+<div id="criticalAlert" class="alert-banner">
+<div class="alert-icon">🚨</div><div class="alert-text"><h4>PERHATIAN: Obat Mendekati Kadaluarsa (< 6 Bulan)</h4><p>Terdeteksi <span id="criticalCount">0</span> item obat yang perlu segera ditindaklanjuti.</p><div id="criticalList" class="alert-items"></div></div>
+</div>
+<div class="stats-grid">
+<div class="stat-card"><h3>Total Jenis Obat</h3><div class="value" id="statTotalJenis">0</div></div>
+<div class="stat-card success"><h3>Total Stok</h3><div class="value" id="statTotalStok">0</div></div>
+<div class="stat-card danger"><h3>⚠️ Mendekati Kadaluarsa</h3><div class="value" id="statExpiryKritis">0</div></div>
+<div class="stat-card warning"><h3>🔔 Exp 6-12 Bulan</h3><div class="value" id="statExpiryWaspada">0</div></div>
+</div>
+<div class="section">
+<div class="section-header"><div class="section-title">📋 Stok Obat Terbaru</div></div>
+<div class="table-container"><table><thead><tr><th>Unit</th><th>Nama Obat</th><th>Stok</th><th>Exp Date</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="dashboardTable"></tbody></table></div>
+</div>
+</div>
+<!-- STOCK PAGE -->
+<div id="page-stock" class="page" style="display:none;">
+<div class="page-title">💊 Data Stok Obat</div>
+<div class="section">
+<div class="section-header"><div class="section-title" id="stockTitle">Daftar Obat</div></div>
+<div class="table-container"><table><thead><tr><th>Unit</th><th>Nama Obat</th><th>Batch</th><th>Stok</th><th>Update Terakhir</th><th>Exp Date</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="stockTable"></tbody></table></div>
+</div>
+</div>
+<!-- MONITOR EXPIRY PAGE -->
+<div id="page-monitor" class="page" style="display:none;">
+<div class="page-title">🚨 Monitor Kadaluarsa Obat</div>
+<div class="monitor-header">
+<h1>⚠️ Monitor Kadaluarsa Obat</h1>
+<div class="monitor-actions">
+<button class="btn btn-outline" onclick="exportMonitorCSV()">📥 Export CSV</button>
+<button class="btn btn-danger" onclick="showArchiveModal()">🗄️ Arsip Obat Expired</button>
+<button class="btn btn-success" onclick="refreshMonitor()">🔄 Refresh</button>
+</div>
+</div>
+<div class="monitor-stats">
+<div class="stat-card expired"><h3>⚫ Sudah Kadaluarsa</h3><div class="value" id="countExpired">0</div></div>
+<div class="stat-card critical"><h3>🔴 Mendekati Kadaluarsa</h3><div class="value" id="countCritical">0</div></div>
+<div class="stat-card warning"><h3>🟡 6-12 Bulan</h3><div class="value" id="countWarning">0</div></div>
+<div class="stat-card safe"><h3>🟢 > 12 Bulan</h3><div class="value" id="countSafe">0</div></div>
+</div>
+<div id="criticalBanner" class="alert-banner"><div class="alert-icon">🚨</div><div class="alert-text"><strong id="criticalMsg">Obat sudah KADALUARSA!</strong><small>Klik tombol "Arsip" untuk menandai sebagai sudah ditangani.</small></div><button class="btn btn-danger" onclick="showCriticalList()">Lihat Detail</button></div>
+<div class="tabs">
+<div class="tab expired" onclick="filterTab('expired', this)">⚫ Kadaluarsa</div>
+<div class="tab critical" onclick="filterTab('critical', this)">🔴 Mendekati Kadaluarsa</div>
+<div class="tab warning" onclick="filterTab('warning', this)">🟡 6-12 Bulan</div>
+<div class="tab safe" onclick="filterTab('safe', this)">🟢 > 12 Bulan</div>
+<div class="tab" onclick="filterTab('all', this)">📋 Semua</div>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Unit</th><th>Nama Obat</th><th>Batch</th><th>Stok</th><th>Tanggal Expired</th><th>Sisa Hari</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="expiryTable"></tbody></table><div id="emptyState" class="empty-state" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><p>Tidak ada data pada kategori ini.</p></div></div>
+<footer>💡 Data diperbarui otomatis setiap 5 menit • <strong>Obat kadaluarsa wajib dimusnahkan sesuai prosedur farmasi</strong></footer>
+</div>
+<!-- REPORT & BAP PAGE (ADMIN ONLY) -->
+<div id="page-reports" class="page" style="display:none;">
+<div class="page-title">📜 Laporan & Arsip BAP</div>
+<div class="section">
+<div class="section-header"><div class="section-title">📑 Riwayat Pemusnahan</div><button class="btn btn-success" onclick="exportBAPToWord()" style="width:auto; padding:8px 20px; min-height:44px;">📄 Export Word</button></div>
+<div id="bapCards"></div>
+</div>
+</div>
+<!-- USER MANAGEMENT PAGE (ADMIN ONLY) -->
+<div id="page-user-management" class="page" style="display:none;">
+<div class="page-title">👥 Manajemen Akun (Khusus Admin)</div>
+<div class="section">
+<div class="section-title">➕ Buat Akun User Baru</div>
+<p style="color:var(--text-muted); margin-bottom:16px; font-size:0.9rem;">User baru akan memiliki akses terbatas hanya untuk data unit yang dipilih.</p>
+<div class="form-group"><label>Username</label><input type="text" id="newUserUsername" placeholder="Contoh: moncongloe"></div>
+<div class="form-group"><label>Password</label><input type="password" id="newUserPassword" placeholder="Minimal 4 karakter"></div>
+<div class="form-group"><label>Nama Lengkap</label><input type="text" id="newUserName" placeholder="Nama Petugas"></div>
+<div class="form-group"><label>Unit Layanan (Ketik Manual)</label>
+<input type="text" id="newUserUnit" class="unit-select" placeholder="Contoh: Pustu Panaikang atau Unit Baru">
+</div>
+<button class="btn btn-primary" onclick="createNewUser()" style="max-width:200px;">💾 Buat Akun</button>
+</div>
+<div class="section">
+<div class="section-title">📋 Daftar Akun Terdaftar</div>
+<div class="table-wrap"><table class="user-table"><thead><tr><th>ID / Username</th><th>Nama</th><th>Unit</th><th>Role</th><th>Password</th><th>Aksi</th></tr></thead><tbody id="userTableBody"></tbody></table></div>
+</div>
+</div>
+<!-- RESET DATA PAGE (ADMIN ONLY) -->
+<div id="page-reset" class="page" style="display:none;">
+<div class="page-title">🗑️ Reset / Hapus Data</div>
+<div class="reset-section"><h3>⚠️ Hapus Data Stok Obat</h3><p>Hapus SEMUA data stok obat. Tidak dapat dikembalikan!</p><button class="btn btn-danger" onclick="confirmResetMeds()">🗑️ Hapus Data Stok</button></div>
+<div class="reset-section"><h3>⚠️ Hapus Arsip BAP</h3><p>Hapus SEMUA riwayat BAP. Tidak dapat dikembalikan!</p><button class="btn btn-danger" onclick="confirmResetBAP()">🗑️ Hapus Arsip BAP</button></div>
+<div class="reset-section"><h3>⚠️ Hapus SEMUA Data</h3><p>Reset sistem ke kondisi awal. TIDAK DAPAT DIKEMBALIKAN!</p><button class="btn btn-danger" onclick="confirmResetAll()">🗑️ Hapus SEMUA</button></div>
+</div>
+<!-- PROFILE PAGE -->
+<div id="page-profile" class="page" style="display:none;">
+<div class="page-title">🔒 Profil & Keamanan</div>
+<div class="section">
+<div class="section-header"><div class="section-title">🔑 Ganti Password</div></div>
+<div style="max-width: 500px;">
+<div class="form-group"><label>Password Lama</label><input type="password" id="oldPass"></div>
+<div class="form-group"><label>Password Baru</label><input type="password" id="newPass"></div>
+<div class="form-group"><label>Konfirmasi</label><input type="password" id="confirmPass"></div>
+<button class="btn btn-primary" onclick="changeMyPassword()" style="width:auto;">💾 Simpan</button>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- MODALS -->
+<div id="detailModal" class="modal">
+<div class="modal-content">
+<div class="bap-modal-header" style="background:var(--primary);">
+<span class="icon">📋</span>
+<h3>Detail & Riwayat Stok Obat</h3>
+</div>
+<div class="bap-modal-body" id="detailContent" style="font-family:system-ui;">
+</div>
+<div class="bap-modal-actions">
+<button class="btn btn-primary" onclick="closeModal('detailModal')">Tutup</button>
+</div>
+</div>
+</div>
+<div id="editModal" class="modal">
+<div class="modal-content">
+<div class="bap-modal-header" style="background:var(--primary);">
+<span class="icon">✏️</span>
+<h3>Edit Data Obat</h3>
+</div>
+<div class="bap-modal-body">
+<div class="form-group"><label>Nama Obat</label><input type="text" id="editNama"></div>
+<div class="form-group"><label>No. Batch</label><input type="text" id="editBatch"></div>
+<div class="form-group"><label>Jumlah Stok</label><input type="number" id="editStok"></div>
+<div class="form-group"><label>Tanggal Kadaluarsa</label><input type="date" id="editExp"></div>
+</div>
+<div class="bap-modal-actions">
+<button class="btn btn-primary" onclick="saveEdit()">💾 Simpan</button>
+<button class="btn btn-cancel" onclick="closeModal('editModal')">Batal</button>
+</div>
+</div>
+</div>
+<!-- BAP MODAL -->
+<div id="bapModal" class="modal">
+<div class="modal-content">
+<div class="bap-modal-header"><span class="icon">📝</span><h3>Berita Acara Pemusnahan Obat</h3></div>
+<div class="bap-modal-body">
+<div class="bap-drug-info">
+<p><strong>Obat:</strong> <span id="bapDrugName">-</span></p>
+<p><strong>Batch:</strong> <span id="bapBatch">-</span></p>
+<p><strong>Sisa Stok:</strong> <span id="bapQty">-</span></p>
+<p class="note">Form ini akan dikirim ke Admin untuk verifikasi.</p>
+</div>
+<div class="form-group"><label>Satuan</label><input type="text" id="bapSatuan" placeholder="Contoh: Tablet, Botol, Ampul"></div>
+<div class="form-group"><label>Harga Satuan (Rp)</label><input type="number" id="bapHargaSatuan" placeholder="Contoh: 1000" oninput="calculateTotalPrice()"></div>
+<div class="form-group"><label>Total Harga (Rp)</label><input type="text" id="bapTotalHarga" readonly style="background:#f1f5f9;"></div>
+<div class="form-group" id="group-surat"><label>No. Surat Pemusnahan</label><input type="text" id="bapSuratNo" placeholder="Contoh: 456/BAP/APK/2024"></div>
+<div class="form-group"><label>Tanggal Surat</label><input type="date" id="bapSuratDate"></div>
+<div class="form-group"><label>Alasan Pemusnahan</label><select id="bapAlasan"><option value="Kadaluarsa (Expired)">Kadaluarsa (Expired)</option><option value="Rusak / Kotor">Rusak / Kotor</option><option value="Tidak Memenuhi Syarat">Tidak Memenuhi Syarat</option></select></div>
+<div class="form-group"><label>Keterangan Tambahan</label><textarea id="bapKet" rows="2" placeholder="Opsional"></textarea></div>
+<div class="form-group"><label>Nama Kepala Puskesmas</label><input type="text" id="bapKepalaNama" placeholder="Nama Lengkap"></div>
+<div class="form-group"><label>NIP Kepala Puskesmas</label><input type="text" id="bapKepalaNIP" placeholder="NIP"></div>
+<div class="form-group"><label>Nama Pembuat Pernyataan</label><input type="text" id="bapPembuatNama" placeholder="Nama Lengkap"></div>
+<div class="form-group"><label>NIP Pembuat Pernyataan</label><input type="text" id="bapPembuatNIP" placeholder="NIP"></div>
+<div class="form-group"><label>Nama Saksi 1</label><input type="text" id="bapSaksi1Nama" placeholder="Nama Saksi 1"></div>
+<div class="form-group"><label>Nama Saksi 2</label><input type="text" id="bapSaksi2Nama" placeholder="Nama Saksi 2"></div>
+<div class="form-group" id="group-photo">
+<label>Foto Bukti Pemusnahan (Wajib)</label>
+<label class="file-upload">📷 Klik untuk upload foto bukti (bisa pilih banyak)<input type="file" id="bapPhoto" accept="image/*" multiple onchange="previewPhotos(this)"></label>
+<div id="bapPhotoGrid" class="photo-grid"></div>
+</div>
+</div>
+<div class="bap-modal-actions">
+<button class="btn btn-confirm" onclick="saveBAP()">✅ Konfirmasi</button>
+<button class="btn btn-cancel" onclick="closeModal('bapModal')">Batal</button>
+</div>
+</div>
+</div>
+<div id="addStockModal" class="modal">
+<div class="modal-content">
+<div class="bap-modal-header" style="background:var(--primary);">
+<span class="icon">➕</span>
+<h3>Tambah Stok Obat</h3>
+</div>
+<div class="bap-modal-body">
+<div class="form-group"><label>Nama Obat</label><input type="text" id="newNama"></div>
+<div class="form-group"><label>No. Batch</label><input type="text" id="newBatch"></div>
+<div class="form-group"><label>Unit</label><input type="text" id="newUnit" readonly style="background:#f1f5f9;"></div>
+<div class="form-group"><label>Jumlah Stok</label><input type="number" id="newStok"></div>
+<div class="form-group"><label>Tanggal Kadaluarsa</label><input type="date" id="newExp"></div>
+</div>
+<div class="bap-modal-actions">
+<button class="btn btn-primary" onclick="saveNewStock()">💾 Simpan</button>
+<button class="btn btn-cancel" onclick="closeModal('addStockModal')">Batal</button>
+</div>
+</div>
+</div>
+<div id="actionModal" class="modal">
+<div class="modal-content">
+<div class="bap-modal-header">
+<span class="icon">⚠️</span>
+<span class="modal-title">Konfirmasi Tindakan</span>
+</div>
+<div class="bap-modal-body" id="modalBody"></div>
+<div class="bap-modal-actions">
+<button class="btn btn-cancel" onclick="closeModal('actionModal')">Batal</button>
+<button class="btn btn-danger" id="confirmBtn">✅ Konfirmasi</button>
+</div>
+</div>
+</div>
+<script>
+const STORAGE_KEYS = { 
+    users: 'sipaca_users_v11_0', 
+    meds: 'sipaca_meds_v11_0', 
+    bap: 'sipaca_bap_v11_0', 
+    archived: 'sipaca_archived_v11_0', 
+    session: 'sipaca_session_v11_0',
+    stockHistory: 'sipaca_stock_history_v11_0'
+};
+const DEFAULT_USERS = [
+{ username: 'admin', password: 'sipaca2024', role: 'admin', name: 'Admin Apotik', unit: 'Admin Apotik Pacellekang' },
+{ username: 'panaikang', password: 'pustu123', role: 'user', name: 'Petugas Pustu Panaikang', unit: 'Pustu Panaikang' },
+{ username: 'moncongloe', password: 'pustu123', role: 'user', name: 'Petugas Pustu Moncongloe', unit: 'Pustu Moncongloe' },
+{ username: 'poskesdes', password: 'pustu123', role: 'user', name: 'Petugas Poskesdes Je\'nemadinging', unit: 'Poskesdes Je\'nemadinging' },
+{ username: 'ugd', password: 'rawat123', role: 'user', name: 'Petugas UGD & Rawat Inap', unit: 'UGD & Rawat Inap' },
+{ username: 'persalinan', password: 'persalinan123', role: 'user', name: 'Petugas Persalinan', unit: 'Persalinan' }
+];
+const DEFAULT_MEDS = [
+{ id: 1, name: 'Paracetamol 500mg', batch: 'PAR-2024-A', unit: 'Pustu Panaikang', stock: 200, expDate: '2024-08-15', lastStockUpdate: '2024-05-10 08:30' },
+{ id: 2, name: 'Amoxicillin 500mg', batch: 'AMX-2024-B', unit: 'Pustu Panaikang', stock: 50, expDate: '2025-08-20', lastStockUpdate: '2024-05-12 14:15' },
+{ id: 3, name: 'Oksitosin Injeksi', batch: 'OKS-2024-E', unit: 'UGD & Rawat Inap', stock: 25, expDate: '2024-03-01', lastStockUpdate: '2024-05-09 16:00' },
+{ id: 4, name: 'Betadine Solution', batch: 'BET-2024-D', unit: 'Persalinan', stock: 15, expDate: '2026-02-28', lastStockUpdate: '2024-05-13 11:20' },
+{ id: 5, name: 'Vitamin B Complex', batch: 'VBC-2024-F', unit: 'Poskesdes Je\'nemadinging', stock: 40, expDate: '2027-12-31', lastStockUpdate: '2024-05-14 10:10' }
+];
+let currentUser = null;
+let meds = JSON.parse(localStorage.getItem(STORAGE_KEYS.meds)) || [];
+let bapLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.bap)) || [];
+let archivedMeds = JSON.parse(localStorage.getItem(STORAGE_KEYS.archived)) || [];
+let stockHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.stockHistory)) || [];
+let currentEditId = null;
+let currentBAPId = null;
+let tempPhotos = [];
+let currentMonitorFilter = 'expired';
+let selectedMedForArchive = null;
+function init() {
+if (!localStorage.getItem(STORAGE_KEYS.users)) localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(DEFAULT_USERS));
+if (meds.length === 0) { meds = DEFAULT_MEDS; saveMeds(); }
+const session = sessionStorage.getItem(STORAGE_KEYS.session);
+if (session) { currentUser = JSON.parse(session); showApp(); }
+else {
+document.getElementById('loginScreen').style.display = 'flex';
+document.getElementById('appContainer').style.display = 'none';
+document.getElementById('password').addEventListener('keypress', function(e) { if (e.key === 'Enter') handleLogin(); });
+document.getElementById('username').addEventListener('keypress', function(e) { if (e.key === 'Enter') handleLogin(); });
+}
+}
+function handleLogin() {
+const u = document.getElementById('username').value.trim().toLowerCase();
+const p = document.getElementById('password').value;
+const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.users));
+const found = users.find(x => x.username === u && x.password === p);
+if (found) { currentUser = { ...found }; sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(currentUser)); showApp(); }
+else { document.getElementById('loginError').style.display = 'block'; setTimeout(() => document.getElementById('loginError').style.display = 'none', 3000); }
+}
+function handleLogout() { if (confirm('Keluar?')) { sessionStorage.removeItem(STORAGE_KEYS.session); location.reload(); } }
+function showApp() {
+document.getElementById('loginScreen').style.display = 'none';
+document.getElementById('appContainer').style.display = 'block';
+document.getElementById('userName').textContent = currentUser.name;
+const badge = document.getElementById('userBadge');
+badge.textContent = currentUser.role === 'admin' ? 'ADMIN' : 'UNIT';
+badge.className = `user-badge ${currentUser.role === 'admin' ? 'admin' : ''}`;
+const isAdmin = currentUser.role === 'admin';
+document.getElementById('menuReportBAP').classList.toggle('hidden', !isAdmin);
+document.getElementById('menuUserMgmt').classList.toggle('hidden', !isAdmin);
+document.getElementById('menuAddStock').classList.toggle('hidden', isAdmin);
+document.getElementById('menuReset').classList.toggle('hidden', !isAdmin);
+showPage('dashboard');
+}
+function showPage(pageId) {
+if ((pageId === 'user-management' || pageId === 'reports' || pageId === 'reset') && currentUser.role !== 'admin') {
+alert('🔒 Akses Ditolak!\nHanya akun Admin yang dapat mengakses halaman ini.');
+showPage('dashboard');
+return;
+}
+document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+document.getElementById(`page-${pageId}`).style.display = 'block';
+const map = { dashboard:0, stock:1, monitor:2, reports:3, 'user-management':4, reset:5, profile:6 };
+if(map[pageId]!==undefined) document.querySelectorAll('.menu-item')[map[pageId]].classList.add('active');
+if(pageId==='dashboard') renderDashboard();
+if(pageId==='stock') renderStockTable();
+if(pageId==='monitor') initMonitorPage();
+if(pageId==='reports') renderBAPCards();
+if(pageId==='user-management') renderUserManagement();
+}
+function getExpiryInfo(dateStr) {
+if (!dateStr) return { status: 'unknown', days: 999, label: '-', color: '#64748b' };
+const today = new Date(); today.setHours(0,0,0,0);
+const exp = new Date(dateStr);
+const diffDays = Math.ceil((exp - today) / (1000*60*60*24));
+if (diffDays < 0) return { status: 'expired', days: diffDays, label: 'KADALUARSA', color: '#000000' };
+if (diffDays <= 180) return { status: 'critical', days: diffDays, label: 'Mendekati Kadaluarsa', color: '#dc2626' };
+if (diffDays <= 365) return { status: 'warning', days: diffDays, label: '6-12 Bulan', color: '#f59e0b' };
+return { status: 'safe', days: diffDays, label: '> 12 Bulan', color: '#10b981' };
+}
+function formatDate(d) { return d ? new Date(d).toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' }) : '-'; }
+function formatDateTime(d) { return d ? new Date(d).toLocaleString('id-ID', { hour:'2-digit', minute:'2-digit' }) : '-'; }
+function saveMeds() { localStorage.setItem(STORAGE_KEYS.meds, JSON.stringify(meds)); }
+function saveBAPs() { localStorage.setItem(STORAGE_KEYS.bap, JSON.stringify(bapLogs)); }
+function saveArchived() { localStorage.setItem(STORAGE_KEYS.archived, JSON.stringify(archivedMeds)); }
+function saveStockHistory() { localStorage.setItem(STORAGE_KEYS.stockHistory, JSON.stringify(stockHistory)); }
+function addStockHistory(medId, medName, type, qty, oldStock, newStock, reason, user) {
+stockHistory.unshift({
+id: Date.now(),
+medId: medId,
+medName: medName,
+type: type,
+qty: qty,
+oldStock: oldStock,
+newStock: newStock,
+reason: reason,
+user: user,
+timestamp: new Date().toISOString()
+});
+saveStockHistory();
+}
+function checkAlerts() {
+const myMeds = currentUser.role === 'admin' ? meds : meds.filter(m => m.unit === currentUser.unit);
+const criticalItems = myMeds.filter(m => { const info = getExpiryInfo(m.expDate); return info.status === 'critical' || info.status === 'expired'; });
+const banner = document.getElementById('criticalAlert');
+const count = document.getElementById('criticalCount');
+const list = document.getElementById('criticalList');
+if(criticalItems.length > 0) {
+banner.classList.add('show'); count.textContent = criticalItems.length;
+list.innerHTML = criticalItems.map(m => `<div style="padding:4px 0; border-bottom:1px dashed #fca5a5;"><strong>${m.name}</strong> (${m.unit}) | Exp: ${formatDate(m.expDate)}</div>`).join('');
+} else banner.classList.remove('show');
+}
+function buildRow(m) {
+const info = getExpiryInfo(m.expDate);
+const isOwner = currentUser.role === 'admin' || m.unit === currentUser.unit;
+let actions = `<button class="btn-action btn-detail" onclick="showDetail(${m.id})">Detail</button>`;
+if(isOwner && info.status === 'expired') {
+actions += `<button class="btn-action btn-bap" onclick="openBAPModal(${m.id})">${currentUser.role === 'admin' ? '🔄 Proses Pemusnahan' : '📝 Ajukan Musnah'}</button> `;
+}
+if(isOwner) actions += `<button class="btn-action btn-edit" onclick="openEditModal(${m.id})">✏️</button> `;
+const rowClass = info.status === 'expired' ? 'expired-row' : info.status === 'critical' ? 'critical-row' : info.status === 'warning' ? 'warning-row' : 'safe-row';
+const badgeClass = info.status === 'expired' ? 'expired' : info.status === 'critical' ? 'critical' : info.status === 'warning' ? 'warning' : 'safe';
+return `<tr class="${rowClass}"><td><span class="unit-badge">${m.unit}</span></td><td><strong>${m.name}</strong></td><td>${m.batch}</td><td><strong>${m.stock}</strong></td><td style="font-size:0.85rem">${formatDateTime(m.lastStockUpdate)}</td><td>${formatDate(m.expDate)}</td><td><span class="badge ${badgeClass}">${info.label}</span></td><td>${actions}</td></tr>`;
+}
+function buildRowWithControls(m) {
+const info = getExpiryInfo(m.expDate);
+const isOwner = currentUser.role === 'admin' || m.unit === currentUser.unit;
+let actions = `<button class="btn-action btn-detail" onclick="showDetail(${m.id})">Detail</button>`;
+if(isOwner && info.status === 'expired') {
+actions += `<button class="btn-action btn-bap" onclick="openBAPModal(${m.id})">${currentUser.role === 'admin' ? '🔄 Proses Pemusnahan' : '📝 Ajukan Musnah'}</button> `;
+}
+if(isOwner) actions += `<button class="btn-action btn-edit" onclick="openEditModal(${m.id})">✏️</button> `;
+const rowClass = info.status === 'expired' ? 'expired-row' : info.status === 'critical' ? 'critical-row' : info.status === 'warning' ? 'warning-row' : 'safe-row';
+const badgeClass = info.status === 'expired' ? 'expired' : info.status === 'critical' ? 'critical' : info.status === 'warning' ? 'warning' : 'safe';
+return `<tr class="${rowClass}"><td><span class="unit-badge">${m.unit}</span></td><td><strong>${m.name}</strong></td><td>${m.batch}</td><td><div class="stock-control"><button class="btn-add-stock" onclick="quickAddStock(${m.id}, 1)" title="Tambah 1">+</button><div class="stock-display">${m.stock}</div><button class="btn-sub-stock" onclick="quickSubStock(${m.id}, 1)" title="Kurangi 1">-</button></div></td><td style="font-size:0.85rem">${formatDateTime(m.lastStockUpdate)}</td><td>${formatDate(m.expDate)}</td><td><span class="badge ${badgeClass}">${info.label}</span></td><td>${actions}</td></tr>`;
+}
+function renderDashboard() {
+checkAlerts();
+const data = currentUser.role === 'admin' ? meds : meds.filter(m => m.unit === currentUser.unit);
+document.getElementById('statTotalJenis').textContent = new Set(data.map(m=>m.name)).size;
+document.getElementById('statTotalStok').textContent = data.reduce((s,m)=>s+m.stock,0);
+document.getElementById('statExpiryKritis').textContent = data.filter(m=>getExpiryInfo(m.expDate).status==='critical').length;
+document.getElementById('statExpiryWaspada').textContent = data.filter(m=>getExpiryInfo(m.expDate).status==='warning').length;
+data.sort((a,b)=>new Date(a.expDate)-new Date(b.expDate));
+document.getElementById('dashboardTable').innerHTML = data.slice(0,10).map(m => buildRow(m)).join('') || '<tr><td colspan="8" style="text-align:center;padding:20px;">Kosong</td></tr>';
+}
+function renderStockTable() {
+let data = [...meds];
+if(currentUser.role !== 'admin') data = data.filter(m => m.unit === currentUser.unit);
+data.sort((a,b)=>new Date(a.expDate)-new Date(b.expDate));
+document.getElementById('stockTitle').textContent = currentUser.role === 'admin' ? 'Semua Unit' : currentUser.unit;
+document.getElementById('stockTable').innerHTML = data.map(m => buildRowWithControls(m)).join('') || '<tr><td colspan="9" style="text-align:center;padding:20px;">Kosong</td></tr>';
+}
+function quickAddStock(id, qty) {
+const med = meds.find(m => m.id === id);
+if(!med) return;
+const oldStock = med.stock;
+med.stock += qty;
+med.lastStockUpdate = new Date().toISOString();
+saveMeds();
+addStockHistory(id, med.name, 'in', qty, oldStock, med.stock, 'Penambahan cepat', currentUser.name);
+renderStockTable();
+renderDashboard();
+alert(`✅ Stok ${med.name} berhasil ditambah ${qty}`);
+}
+function quickSubStock(id, qty) {
+const med = meds.find(m => m.id === id);
+if(!med) return;
+if(med.stock < qty) {
+alert('❌ Stok tidak mencukupi!');
+return;
+}
+const oldStock = med.stock;
+med.stock -= qty;
+med.lastStockUpdate = new Date().toISOString();
+saveMeds();
+addStockHistory(id, med.name, 'out', qty, oldStock, med.stock, 'Pengurangan cepat', currentUser.name);
+renderStockTable();
+renderDashboard();
+alert(`✅ Stok ${med.name} berhasil dikurangi ${qty}`);
+}
+function initMonitorPage() {
+currentMonitorFilter = 'expired';
+updateMonitorStats();
+renderMonitorTable(currentMonitorFilter);
+document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+document.querySelector('.tab.expired').classList.add('active');
+if (!window.monitorInterval) { window.monitorInterval = setInterval(() => { updateMonitorStats(); renderMonitorTable(currentMonitorFilter); }, 5 * 60 * 1000); }
+}
+function updateMonitorStats() {
+const stats = { expired: 0, critical: 0, warning: 0, safe: 0 };
+const myMeds = currentUser.role === 'admin' ? meds : meds.filter(m => m.unit === currentUser.unit);
+myMeds.forEach(m => { const status = getExpiryInfo(m.expDate).status; if (stats[status] !== undefined) stats[status]++; });
+document.getElementById('countExpired').textContent = stats.expired;
+document.getElementById('countCritical').textContent = stats.critical;
+document.getElementById('countWarning').textContent = stats.warning;
+document.getElementById('countSafe').textContent = stats.safe;
+const banner = document.getElementById('criticalBanner');
+const msg = document.getElementById('criticalMsg');
+if (stats.expired > 0) { msg.textContent = `⚫ ${stats.expired} obat sudah KADALUARSA! Segera tarik dari peredaran.`; banner.classList.add('show'); }
+else if (stats.critical > 0) { msg.textContent = `🔴 ${stats.critical} obat mendekati kadaluarsa (< 6 bulan).`; banner.classList.add('show'); }
+else banner.classList.remove('show');
+}
+function renderMonitorTable(filter) {
+const tbody = document.getElementById('expiryTable');
+const emptyState = document.getElementById('emptyState');
+let filtered = currentUser.role === 'admin' ? [...meds] : meds.filter(m => m.unit === currentUser.unit);
+if (filter !== 'all') filtered = filtered.filter(m => getExpiryInfo(m.expDate).status === filter);
+filtered.sort((a, b) => {
+const statusOrder = { expired: 0, critical: 1, warning: 2, safe: 3 };
+const sa = getExpiryInfo(a.expDate).status;
+const sb = getExpiryInfo(b.expDate).status;
+if (statusOrder[sa] !== statusOrder[sb]) return statusOrder[sa] - statusOrder[sb];
+return new Date(a.expDate) - new Date(b.expDate);
+});
+if (filtered.length === 0) {
+tbody.innerHTML = ''; emptyState.style.display = 'block';
+emptyState.querySelector('p').textContent = { expired:'🎉 Tidak ada obat kadaluarsa!', critical:'✅ Tidak ada obat mendekati kadaluarsa.', warning:'✅ Tidak ada obat expiry 6-12 bulan.', safe:'✅ Semua obat expiry > 12 bulan.', all:'Tidak ada data.' }[filter] || 'Tidak ada data.';
+return;
+}
+emptyState.style.display = 'none';
+tbody.innerHTML = filtered.map(m => {
+const info = getExpiryInfo(m.expDate);
+const daysText = info.days >= 0 ? `${info.days} hari lagi` : `Terlambat ${Math.abs(info.days)} hari`;
+const badgeClass = info.status === 'expired' ? 'expired' : info.status === 'critical' ? 'critical' : info.status === 'warning' ? 'warning' : 'safe';
+let actionBtn = '';
+if (info.status === 'expired') {
+if (currentUser.role === 'admin') actionBtn = `<button class="btn btn-danger" onclick="processDestruction(${m.id})" style="min-height:40px;">🔄 Proses Pemusnahan</button>`;
+else actionBtn = `<button class="btn btn-danger" onclick="archiveMed(${m.id})" style="min-height:40px;">🗄️ Arsip</button>`;
+} else { actionBtn = `<button class="btn btn-warning" onclick="alertAction(${m.id})" style="min-height:40px;">🔔 Ingatkan</button>`; }
+return `<tr class="${info.status}-row"><td><span class="unit-badge">${m.unit}</span></td><td><strong>${m.name}</strong></td><td>${m.batch}</td><td>${m.stock}</td><td>${formatDate(m.expDate)}</td><td style="font-weight:600; color:${info.color}">${daysText}</td><td><span class="badge ${badgeClass}">${info.label}</span></td><td>${actionBtn}</td></tr>`;
+}).join('');
+}
+window.filterTab = function(status, btn) { currentMonitorFilter = status; document.querySelectorAll('.tab').forEach(t => t.classList.remove('active')); btn.classList.add('active'); renderMonitorTable(status); };
+window.processDestruction = function(id) {
+const med = meds.find(m => m.id === id); if (!med) return;
+selectedMedForArchive = med;
+document.getElementById('modalBody').innerHTML = `<p><strong>Proses Pemusnahan Obat</strong></p><ul style="margin:12px 0 12px 20px; line-height:1.8;"><li><strong>Nama:</strong> ${med.name}</li><li><strong>Batch:</strong> ${med.batch}</li><li><strong>Unit:</strong> ${med.unit}</li><li><strong>Stok:</strong> ${med.stock}</li></ul><p style="color:var(--danger); font-weight:600;">⚠️ Obat akan dihapus dari daftar stok aktif dan dipindahkan ke Arsip.</p>`;
+document.getElementById('confirmBtn').textContent = '✅ Konfirmasi Pemusnahan';
+document.getElementById('confirmBtn').onclick = () => {
+archivedMeds.push({ ...med, archivedAt: new Date().toISOString(), archivedBy: currentUser.name, action: 'destruction' });
+saveArchived();
+const idx = meds.findIndex(m => m.id === med.id);
+if (idx !== -1) meds.splice(idx, 1);
+saveMeds();
+closeModal('actionModal'); updateMonitorStats(); renderMonitorTable(currentMonitorFilter); renderDashboard(); renderBAPCards();
+alert('✅ Obat berhasil dimusnahkan, diarsipkan, dan dihapus dari daftar aktif!');
+};
+document.getElementById('actionModal').classList.add('active');
+};
+window.archiveMed = function(id) {
+const med = meds.find(m => m.id === id); if (!med) return;
+selectedMedForArchive = med;
+document.getElementById('modalBody').innerHTML = `<p>Arsipkan obat kadaluarsa:</p><ul style="margin:12px 0 12px 20px; line-height:1.8;"><li><strong>Nama:</strong> ${med.name}</li><li><strong>Batch:</strong> ${med.batch}</li><li><strong>Stok:</strong> ${med.stock}</li></ul><p style="color:var(--danger); font-weight:600;">⚠️ Obat akan dihapus dari daftar stok aktif.</p>`;
+document.getElementById('confirmBtn').textContent = '✅ Konfirmasi';
+document.getElementById('confirmBtn').onclick = () => {
+archivedMeds.push({ ...med, archivedAt: new Date().toISOString(), archivedBy: currentUser.name });
+saveArchived();
+const idx = meds.findIndex(m => m.id === med.id);
+if (idx !== -1) meds.splice(idx, 1);
+saveMeds();
+closeModal('actionModal'); updateMonitorStats(); renderMonitorTable(currentMonitorFilter); renderDashboard();
+alert('✅ Obat berhasil diarsipkan dan dihapus dari daftar!');
+};
+document.getElementById('actionModal').classList.add('active');
+};
+window.alertAction = function(id) {
+const med = meds.find(m => m.id === id); if (!med) return;
+const info = getExpiryInfo(med.expDate);
+alert(`🔔 Pengingat: ${med.name}\nUnit: ${med.unit}\nStok: ${med.stock}\nExpired: ${formatDate(med.expDate)}\nSisa: ${info.days} hari`);
+};
+window.showCriticalList = function() { filterTab('expired', document.querySelector('.tab.expired')); document.querySelector('.table-wrap').scrollIntoView({ behavior: 'smooth' }); };
+window.showArchiveModal = function() {
+const myArchived = currentUser.role === 'admin' ? archivedMeds : archivedMeds.filter(a => a.unit === currentUser.unit);
+if (myArchived.length === 0) { alert('📭 Belum ada obat yang diarsipkan.'); return; }
+let msg = '🗄️ Riwayat Obat yang Sudah Dimusnahkan/Diarsipkan:\n';
+myArchived.forEach((m, i) => { msg += `${i+1}. ${m.name} (${m.unit}) - Exp: ${formatDate(m.expDate)} [Diarsip: ${new Date(m.archivedAt).toLocaleDateString('id-ID')}]\n`; });
+alert(msg);
+};
+window.exportMonitorCSV = function() {
+const headers = ['Unit','Nama Obat','Batch','Stok','Exp Date','Status','Sisa Hari'];
+const myMeds = currentUser.role === 'admin' ? meds : meds.filter(m => m.unit === currentUser.unit);
+const rows = myMeds.map(m => { const info = getExpiryInfo(m.expDate); return [m.unit, `"${m.name}"`, m.batch, m.stock, m.expDate, info.label, info.days]; });
+const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
+const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `monitor_kadaluarsa_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+};
+window.refreshMonitor = function() { updateMonitorStats(); renderMonitorTable(currentMonitorFilter); const btn = event.target; btn.textContent = '✅ Diperbarui!'; setTimeout(() => btn.textContent = '🔄 Refresh', 1500); };
+function renderUserManagement() {
+if (currentUser.role !== 'admin') return;
+const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.users));
+const tbody = document.getElementById('userTableBody');
+tbody.innerHTML = users.map(u => `
+<tr>
+<td><code>${u.username}</code></td>
+<td>${u.name}</td>
+<td><span class="unit-badge">${u.unit}</span></td>
+<td>${u.role === 'admin' ? '🔐 Admin' : '👤 User'}</td>
+<td>
+<span id="pwd-${u.username}" class="pwd-mask">••••••</span>
+<button class="btn btn-outline" style="padding:2px 8px; font-size:0.7rem; min-height:auto; margin-left:5px;" onclick="togglePassword('${u.username}', '${u.password}')">👁️</button>
+</td>
+<td>${u.username !== 'admin' ? `<button class="btn btn-danger" style="padding:4px 8px; font-size:0.75rem; min-height:auto;" onclick="deleteUser('${u.username}')">🗑️ Hapus</button>` : '<span style="color:var(--text-muted); font-size:0.8rem;">Default</span>'}</td>
+</tr>
+`).join('');
+}
+window.togglePassword = function(username, realPassword) {
+if (currentUser.role !== 'admin') return;
+const el = document.getElementById(`pwd-${username}`);
+if (el.textContent === '••••••') {
+el.textContent = realPassword;
+el.style.letterSpacing = 'normal';
+} else {
+el.textContent = '••••••';
+el.style.letterSpacing = '2px';
+}
+};
+window.createNewUser = function() {
+const u = document.getElementById('newUserUsername').value.trim().toLowerCase();
+const p = document.getElementById('newUserPassword').value;
+const n = document.getElementById('newUserName').value.trim();
+const unit = document.getElementById('newUserUnit').value.trim();
+if(!u || !p || !n || !unit) return alert('Lengkapi semua field termasuk Unit Layanan!');
+if(p.length < 4) return alert('Password minimal 4 karakter!');
+const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.users));
+if(users.find(x => x.username === u)) return alert('Username sudah dipakai!');
+users.push({ username: u, password: p, role: 'user', name: n, unit: unit });
+localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+alert('✅ Akun berhasil dibuat! User dapat langsung login.');
+['newUserUsername','newUserPassword','newUserName','newUserUnit'].forEach(id => document.getElementById(id).value = '');
+renderUserManagement();
+};
+window.deleteUser = function(username) {
+if(!confirm(`Hapus akun ${username}? Tindakan ini tidak dapat dibatalkan.`)) return;
+let users = JSON.parse(localStorage.getItem(STORAGE_KEYS.users));
+users = users.filter(u => u.username !== username);
+localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+renderUserManagement();
+alert('✅ Akun berhasil dihapus.');
+};
+window.confirmResetMeds = function() {
+document.getElementById('modalBody').innerHTML = `<p><strong>Hapus Semua Data Stok?</strong></p><p style="color:var(--danger);">⚠️ Tidak dapat dikembalikan!</p>`;
+document.getElementById('confirmBtn').textContent = '🗑️ Hapus';
+document.getElementById('confirmBtn').onclick = () => { meds = []; saveMeds(); closeModal('actionModal'); renderAll(); alert('✅ Data stok dihapus!'); };
+document.getElementById('actionModal').classList.add('active');
+};
+window.confirmResetBAP = function() {
+document.getElementById('modalBody').innerHTML = `<p><strong>Hapus Arsip BAP?</strong></p><p style="color:var(--danger);">⚠️ Tidak dapat dikembalikan!</p>`;
+document.getElementById('confirmBtn').textContent = '🗑️ Hapus';
+document.getElementById('confirmBtn').onclick = () => { bapLogs = []; archivedMeds = []; saveBAPs(); saveArchived(); closeModal('actionModal'); renderBAPCards(); alert('✅ Arsip BAP dihapus!'); };
+document.getElementById('actionModal').classList.add('active');
+};
+window.confirmResetAll = function() {
+document.getElementById('modalBody').innerHTML = `<p><strong>HAPUS SEMUA DATA?</strong></p><p style="color:var(--danger);">⚠️ TIDAK DAPAT DIKEMBALIKAN!</p><input type="text" id="resetConfirm" placeholder="Ketik HAPUS" style="width:100%; padding:10px; margin-top:8px; border:2px solid var(--danger-border); border-radius:8px;">`;
+document.getElementById('confirmBtn').textContent = '🗑️ HAPUS SEMUA';
+document.getElementById('confirmBtn').disabled = true;
+document.getElementById('resetConfirm').addEventListener('input', e => { document.getElementById('confirmBtn').disabled = e.target.value.trim().toUpperCase() !== 'HAPUS'; });
+document.getElementById('confirmBtn').onclick = () => { if(document.getElementById('resetConfirm').value.trim().toUpperCase() === 'HAPUS') { localStorage.removeItem(STORAGE_KEYS.meds); localStorage.removeItem(STORAGE_KEYS.bap); localStorage.removeItem(STORAGE_KEYS.archived); localStorage.removeItem(STORAGE_KEYS.stockHistory); meds = []; bapLogs = []; archivedMeds = []; stockHistory = []; closeModal('actionModal'); location.reload(); } };
+document.getElementById('actionModal').classList.add('active');
+};
+window.openEditModal = function(id) { currentEditId = id; const m = meds.find(x => x.id === id); document.getElementById('editNama').value = m.name; document.getElementById('editBatch').value = m.batch; document.getElementById('editStok').value = m.stock; document.getElementById('editExp').value = m.expDate; document.getElementById('editModal').classList.add('active'); };
+window.saveEdit = function() { const m = meds.find(x => x.id === currentEditId); const nama = document.getElementById('editNama').value.trim(); const batch = document.getElementById('editBatch').value.trim(); const stok = parseInt(document.getElementById('editStok').value); const exp = document.getElementById('editExp').value; if(!nama || !batch || isNaN(stok) || !exp) return alert('Lengkapi semua data!'); m.name = nama; m.batch = batch; m.stock = stok; m.expDate = exp; m.lastStockUpdate = new Date().toISOString(); saveMeds(); closeModal('editModal'); renderAll(); alert('✅ Data diperbarui!'); };
+window.openBAPModal = function(id) {
+currentBAPId = id; const med = meds.find(m => m.id === id);
+document.getElementById('bapDrugName').textContent = med.name; document.getElementById('bapBatch').textContent = med.batch; document.getElementById('bapQty').textContent = med.stock;
+document.getElementById('bapSatuan').value = ''; document.getElementById('bapHargaSatuan').value = ''; document.getElementById('bapTotalHarga').value = '';
+document.getElementById('bapSuratNo').value = ''; document.getElementById('bapSuratDate').value = new Date().toISOString().slice(0,10); document.getElementById('bapAlasan').value = 'Kadaluarsa (Expired)'; document.getElementById('bapKet').value = '';
+document.getElementById('bapKepalaNama').value = ''; document.getElementById('bapKepalaNIP').value = '';
+document.getElementById('bapPembuatNama').value = ''; document.getElementById('bapPembuatNIP').value = '';
+document.getElementById('bapSaksi1Nama').value = ''; document.getElementById('bapSaksi2Nama').value = '';
+document.getElementById('bapPhoto').value = ''; document.getElementById('bapPhotoGrid').innerHTML = ''; tempPhotos = [];
+const isUser = currentUser.role !== 'admin';
+document.getElementById('group-surat').style.display = isUser ? 'none' : 'block';
+document.getElementById('group-photo').style.display = isUser ? 'none' : 'block';
+document.getElementById('bapModal').classList.add('active');
+};
+function calculateTotalPrice() {
+const qty = parseInt(document.getElementById('bapQty').textContent) || 0;
+const price = parseFloat(document.getElementById('bapHargaSatuan').value) || 0;
+const total = qty * price;
+document.getElementById('bapTotalHarga').value = total.toLocaleString('id-ID');
+}
+window.previewPhotos = function(input) {
+tempPhotos = []; const grid = document.getElementById('bapPhotoGrid'); grid.innerHTML = ''; if (!input.files.length) return;
+Array.from(input.files).forEach(file => { const reader = new FileReader(); reader.onload = e => { tempPhotos.push(e.target.result); const img = document.createElement('img'); img.src = e.target.result; img.className = 'photo-thumb'; grid.appendChild(img); }; reader.readAsDataURL(file); });
+};
+window.saveBAP = function() {
+const med = meds.find(m => m.id === currentBAPId);
+let suratNo = '';
+if(currentUser.role === 'admin') {
+suratNo = document.getElementById('bapSuratNo').value.trim();
+if(!suratNo) return alert('No. Surat wajib diisi oleh Admin!');
+}
+const suratDate = document.getElementById('bapSuratDate').value;
+const alasan = document.getElementById('bapAlasan').value;
+const ket = document.getElementById('bapKet').value.trim();
+const satuan = document.getElementById('bapSatuan').value.trim();
+const hargaSatuan = parseFloat(document.getElementById('bapHargaSatuan').value) || 0;
+const totalHarga = med.stock * hargaSatuan;
+const kepalaNama = document.getElementById('bapKepalaNama').value.trim();
+const kepalaNIP = document.getElementById('bapKepalaNIP').value.trim();
+const pembuatNama = document.getElementById('bapPembuatNama').value.trim();
+const pembuatNIP = document.getElementById('bapPembuatNIP').value.trim();
+const saksi1Nama = document.getElementById('bapSaksi1Nama').value.trim();
+const saksi2Nama = document.getElementById('bapSaksi2Nama').value.trim();
+bapLogs.push({
+id: Date.now(), unit: med.unit, name: med.name, batch: med.batch, stock: med.stock, expDate: med.expDate,
+satuan, hargaSatuan, totalHarga, suratNo, suratDate, alasan, ket, photos: [...tempPhotos],
+date: new Date().toISOString(), createdBy: currentUser.name,
+kepalaNama, kepalaNIP, pembuatNama, pembuatNIP, saksi1Nama, saksi2Nama
+});
+saveBAPs(); med.stock = 0; med.lastStockUpdate = new Date().toISOString(); saveMeds();
+closeModal('bapModal'); renderAll(); alert('✅ Konfirmasi berhasil!\nStok telah dikosongkan (0).');
+};
+function renderBAPCards() {
+const logs = bapLogs.sort((a,b) => new Date(b.date) - new Date(a.date));
+document.getElementById('bapCards').innerHTML = logs.length ? logs.map(b => `
+<div class="bap-card">
+<input type="checkbox" class="bap-checkbox" value="${b.id}" style="width:22px; height:22px; margin-top:4px; cursor:pointer; flex-shrink:0;">
+<div class="bap-card-body">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #ddd; padding-bottom:8px;">
+<div><strong>${b.name}</strong> <span style="color:var(--text-muted); font-size:0.85rem;">(${b.batch})</span></div>
+<span class="unit-badge">${b.unit}</span>
+</div>
+<div style="font-size:0.9rem; line-height:1.6; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+<div><strong>Jumlah:</strong> ${b.stock} ${b.satuan || '-'}</div>
+<div><strong>Exp:</strong> ${formatDate(b.expDate)}</div>
+<div><strong>Harga Satuan:</strong> ${b.hargaSatuan ? 'Rp ' + b.hargaSatuan.toLocaleString('id-ID') : '-'}</div>
+<div><strong>Total Harga:</strong> ${b.totalHarga ? 'Rp ' + b.totalHarga.toLocaleString('id-ID') : '-'}</div>
+<div><strong>No. Surat:</strong> ${b.suratNo || '-'}</div>
+<div><strong>Tgl Surat:</strong> ${formatDate(b.suratDate)}</div>
+<div style="grid-column:span 2;"><strong>Alasan:</strong> ${b.alasan}</div>
+<div style="grid-column:span 2;"><strong>Oleh:</strong> ${b.createdBy} • ${new Date(b.date).toLocaleString('id-ID')}</div>
+${b.ket ? `<div style="grid-column:span 2;"><strong>Ket:</strong> ${b.ket}</div>` : ''}
+</div>
+${b.photos && b.photos.length > 0 ? `<div style="margin-top:12px; font-weight:600;">Foto:</div><div class="photo-grid">${b.photos.map(p => `<img src="${p}" class="photo-thumb" onclick="window.open(this.src,'_blank')">`).join('')}</div>` : ''}
+</div>
+</div>
+`).join('') : '<div style="text-align:center; padding:30px; color:var(--text-muted);">Belum ada riwayat pemusnahan</div>';
+}
+window.exportBAPToWord = function() {
+const selectedCheckboxes = document.querySelectorAll('.bap-checkbox:checked');
+if (selectedCheckboxes.length === 0) {
+return alert('Pilih minimal 1 data (centang kotak) untuk di Export!');
+}
+const selectedIds = Array.from(selectedCheckboxes).map(cb => cb.value);
+const logs = bapLogs.filter(b => selectedIds.includes(String(b.id)));
+if(logs.length === 0) return alert('Data tidak ditemukan!');
+const firstLog = logs[0];
+const hariArr = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const bulanArr = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const angkaKata = ['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh',
+'sebelas','dua belas','tiga belas','empat belas','lima belas','enam belas','tujuh belas','delapan belas','sembilan belas','dua puluh',
+'dua puluh satu','dua puluh dua','dua puluh tiga','dua puluh empat','dua puluh lima','dua puluh enam','dua puluh tujuh','dua puluh delapan','dua puluh sembilan','tiga puluh','tiga puluh satu'];
+function getTanggalLengkap(dateStr) {
+if(!dateStr) return { hari: 'Senin', tanggal: 'satu', bulan: 'Januari', tahun: 'dua ribu dua puluh enam' };
+const d = new Date(dateStr);
+const hari = hariArr[d.getDay()];
+const tgl = angkaKata[d.getDate()];
+const bulan = bulanArr[d.getMonth()];
+const thn = d.getFullYear();
+const tahunKata = thn < 2000 ? '' : 'dua ribu ';
+const sisa = thn % 100;
+const tahunFull = tahunKata + (sisa === 0 ? '' : (sisa < 20 ? angkaKata[sisa] + ' ' : angkaKata[Math.floor(sisa/10)*10] + ' ' + angkaKata[sisa%10]));
+return { hari, tanggal: tgl, bulan, tahun: tahunFull.trim() };
+}
+const tglLengkap = getTanggalLengkap(firstLog.date || new Date().toISOString());
+const tglSurat = formatDate(firstLog.suratDate || new Date().toISOString());
+const alasanGabung = [...new Set(logs.map(l => l.alasan))].join(', ');
+const kepalaNama = firstLog.kepalaNama || '________________________';
+const kepalaNIP = firstLog.kepalaNIP || '________________________';
+const pembuatNama = firstLog.pembuatNama || '________________________';
+const pembuatNIP = firstLog.pembuatNIP || '________________________';
+const saksi1Nama = firstLog.saksi1Nama || '________________________';
+const saksi2Nama = firstLog.saksi2Nama || '________________________';
+let tableRows = '';
+logs.forEach((b, i) => {
+tableRows += `<tr>
+<td style="text-align:center">${i+1}</td>
+<td>${b.name}</td>
+<td style="text-align:center">${b.batch}</td>
+<td>${b.unit}</td>
+<td style="text-align:center">${b.stock}</td>
+<td style="text-align:center">${b.satuan || '-'}</td>
+<td style="text-align:right">${b.hargaSatuan ? 'Rp ' + Number(b.hargaSatuan).toLocaleString('id-ID') : '-'}</td>
+<td style="text-align:right">${b.totalHarga ? 'Rp ' + Number(b.totalHarga).toLocaleString('id-ID') : '-'}</td>
+<td style="text-align:center">${formatDate(b.expDate)}</td>
+<td>${b.alasan}</td>
+</tr>`;
+});
+const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'>
+<head><meta charset='utf-8'><title>BAP</title>
+<style>
+body { font-family: 'Times New Roman', serif; margin: 40px; line-height: 1.6; font-size: 12pt; }
+@page { size: portrait; margin: 2cm 2.5cm 2cm 2.5cm; mso-page-orientation: portrait; }
+table.main-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+th, td { border: 1px solid #000; padding: 6px 8px; font-size: 11pt; }
+th { background-color: #f2f2f2; text-align: center; font-weight: bold; }
+.title { text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 2px; text-transform: uppercase; }
+.subtitle { text-align: center; font-weight: bold; font-size: 13pt; margin-bottom: 25px; }
+.closing { margin-top: 25px; text-align: justify; }
+.signature-container { width: 100%; margin-top: 30px; }
+.signature-table { width: 100%; border: none; }
+.signature-table td { border: none; vertical-align: top; padding: 10px; }
+.left-sig { text-align: left; width: 50%; }
+.right-sig { text-align: center; width: 50%; }
+.witness-container { width: 100%; margin-top: 20px; }
+.witness-table { width: 100%; border: none; }
+.witness-table td { border: none; vertical-align: top; padding: 10px; text-align: center; }
+.date-line { text-align: right; margin-bottom: 15px; }
+</style></head>
+<body>
+<div class="title">BERITA ACARA PEMUSNAHAN OBAT</div>
+<div class="subtitle">UPT Puskesmas Pacellekang</div>
+<p>Pada hari ini <strong>${tglLengkap.hari}</strong>, tanggal <strong>${tglLengkap.tanggal}</strong> bulan <strong>${tglLengkap.bulan}</strong> tahun <strong>${tglLengkap.tahun}</strong>, telah dilakukan karantina obat dari stok gudang farmasi UPT Puskesmas Pacellekang yang memasuki kadaluwarsa (${alasanGabung}) dengan rincian sebagai berikut:</p>
+<table class="main-table">
+<thead><tr>
+<th>No</th><th>Nama Obat</th><th>Batch</th><th>Unit</th><th>Jumlah</th><th>Satuan</th><th>Harga Satuan</th><th>Total Harga</th><th>Tgl Kadaluarsa</th><th>Alasan</th>
+</tr></thead>
+<tbody>${tableRows}</tbody>
+</table>
+<p class="closing">Demikian berita acara ini dibuat untuk dipergunakan sebagaimana mestinya.</p>
+<div class="date-line">Pacellekang, ${tglSurat}</div>
+<table class="signature-table">
+<tr>
+<td class="left-sig">
+Mengetahui,<br>
+Kepala Puskesmas Pacellekang<br><br><br><br><br>
+(<b>${kepalaNama}</b>)<br>
+NIP. ${kepalaNIP}
+</td>
+<td class="right-sig">
+Yang Membuat Pernyataan<br><br><br><br><br>
+(<b>${pembuatNama}</b>)<br>
+NIP. ${pembuatNIP}
+</td>
+</tr>
+</table>
+<table class="witness-table">
+<tr>
+<td>
+Saksi I<br><br><br><br><br>
+(<b>${saksi1Nama}</b>)
+</td>
+<td>
+Saksi II<br><br><br><br><br>
+(<b>${saksi2Nama}</b>)
+</td>
+</tr>
+</table>
+</body></html>`;
+const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = `BAP_${new Date().toISOString().slice(0,10)}.doc`;
+a.click();
+};
+window.changeMyPassword = function() {
+const oldP = document.getElementById('oldPass').value; const newP = document.getElementById('newPass').value; const confP = document.getElementById('confirmPass').value;
+if (!oldP || !newP || !confP) return alert('Isi semua field!');
+if (oldP !== currentUser.password) return alert('Password Lama salah!');
+if (newP !== confP) return alert('Password Baru tidak cocok!');
+const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.users));
+const idx = users.findIndex(u => u.username === currentUser.username);
+users[idx].password = newP; localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+currentUser.password = newP; sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(currentUser));
+alert('✅ Password berhasil diubah!');
+['oldPass', 'newPass', 'confirmPass'].forEach(id => document.getElementById(id).value = '');
+};
+window.showDetail = function(id) {
+const m = meds.find(x=>x.id===id);
+if(!m) return;
+const info = getExpiryInfo(m.expDate);
+const history = stockHistory.filter(h => h.medId === id).sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+let historyHTML = '';
+if(history.length > 0) {
+historyHTML = '<h4 style="margin-top:24px;margin-bottom:12px;">📜 Riwayat Stok</h4><table class="history-table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Jumlah</th><th>Stok Awal</th><th>Stok Akhir</th><th>Keterangan</th><th>User</th></tr></thead><tbody>';
+history.forEach(h => {
+const typeClass = h.type === 'in' ? 'history-in' : 'history-out';
+const typeText = h.type === 'in' ? '⬆️ Masuk' : '⬇️ Keluar';
+historyHTML += `<tr><td>${formatDateTime(h.timestamp)}</td><td class="${typeClass}">${typeText}</td><td class="${typeClass}">${h.qty}</td><td>${h.oldStock}</td><td>${h.newStock}</td><td>${h.reason}</td><td>${h.user}</td></tr>`;
+});
+historyHTML += '</tbody></table>';
+} else {
+historyHTML = '<p style="margin-top:24px;color:var(--text-muted);">Belum ada riwayat stok.</p>';
+}
+document.getElementById('detailContent').innerHTML = `
+<div class="bap-drug-info">
+<p><strong>Nama Obat:</strong> ${m.name}</p>
+<p><strong>Batch:</strong> ${m.batch}</p>
+<p><strong>Stok Saat Ini:</strong> ${m.stock}</p>
+<p><strong>Exp Date:</strong> ${formatDate(m.expDate)}</p>
+<p><strong>Status:</strong> <span class="badge ${info.status === 'expired' ? 'expired' : info.status === 'critical' ? 'critical' : info.status === 'warning' ? 'warning' : 'safe'}">${info.label}</span></p>
+<p><strong>Unit:</strong> ${m.unit}</p>
+<p><strong>Last Update:</strong> ${formatDateTime(m.lastStockUpdate)}</p>
+</div>
+${historyHTML}
+`;
+document.getElementById('detailModal').classList.add('active');
+};
+window.closeModal = function(id) { document.getElementById(id).classList.remove('active'); };
+window.openAddStockModal = function() { document.getElementById('newUnit').value = currentUser.unit; document.getElementById('addStockModal').classList.add('active'); };
+window.saveNewStock = function() { const nama = document.getElementById('newNama').value.trim(); const batch = document.getElementById('newBatch').value.trim(); const stok = parseInt(document.getElementById('newStok').value); const exp = document.getElementById('newExp').value; if(!nama || !batch || !stok || !exp) return alert('Lengkapi data!'); const newMed = { id: Date.now(), name: nama, batch, unit: currentUser.unit, stock: stok, expDate: exp, lastStockUpdate: new Date().toISOString() }; meds.push(newMed); addStockHistory(newMed.id, newMed.name, 'in', stok, 0, stok, 'Stok awal', currentUser.name); saveMeds(); ['newNama','newBatch','newStok','newExp'].forEach(id => document.getElementById(id).value = ''); closeModal('addStockModal'); renderAll(); alert('✅ Stok ditambahkan!'); };
+function renderAll() { renderDashboard(); renderStockTable(); if(currentUser.role==='admin') { renderBAPCards(); renderUserManagement(); } }
+document.querySelectorAll('.modal').forEach(modal => { modal.addEventListener('click', e => { if(e.target === modal) closeModal(e.target.id); }); });
+window.onload = init;
+</script>
+</body>
+</html>
